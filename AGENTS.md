@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Site copy, plans and contact details live in `src/lib/site-data.ts` and `src/lib/pricing.ts`; sections in `src/components/site/` read from them. Why: one place to edit content and prices.
+- Each nav destination is its own route file that composes shared section components; the home route composes all of them. Why: crawlable pages without duplicating sections.
+- Visitor preferences kept in the browser (currency) go through `src/lib/currency.tsx` only. Why: single module to move to Lovable Cloud later.
