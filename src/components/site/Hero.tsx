@@ -22,7 +22,7 @@ export function Hero() {
           </p>
 
           <h1 className="mt-7 text-4xl leading-[1.05] font-semibold text-balance sm:text-5xl md:text-6xl xl:text-7xl">
-            We Build <span className="text-gradient-blue">Next-Gen Websites</span> That Turn Businesses Into{" "}
+            We Build <span className="text-gradient-blue"><span className="whitespace-nowrap">Next-Gen</span> Websites</span> That Turn Businesses Into{" "}
             <span className="text-gradient-gold">Global Brands</span>
           </h1>
 

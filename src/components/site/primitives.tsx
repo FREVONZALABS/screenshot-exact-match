@@ -102,7 +102,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cn("relative px-5 py-20 sm:px-8 sm:py-28", className)}>
+    <section id={id} className={cn("relative overflow-x-clip px-5 py-20 sm:px-8 sm:py-28", className)}>
       <div className="mx-auto w-full max-w-7xl">{children}</div>
     </section>
   );
