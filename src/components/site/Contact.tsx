@@ -1,4 +1,6 @@
 import { CheckCircle2, Mail, MessageCircle, Phone, Send } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -6,47 +8,57 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrency } from "@/lib/currency";
+import { leadInputSchema, type LeadInput } from "@/lib/lead-schema";
+import { submitLead } from "@/lib/leads.functions";
 import { BUDGETS } from "@/lib/pricing";
 import { BRAND, SERVICES, mailLink, telLink, whatsappLink } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
 import { Section, SectionHeading, ctaStyles } from "./primitives";
 
-type Sent = { name: string; whatsapp: string; email: string };
+type Sent = { name: string; whatsapp: string };
 
 export function Contact({ level = 2 }: { level?: 1 | 2 }) {
   const { currency } = useCurrency();
+  const submit = useServerFn(submitLead);
   const [service, setService] = useState("");
   const [budget, setBudget] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState<Sent | null>(null);
 
+  const mutation = useMutation({
+    mutationFn: (input: LeadInput) => submit({ data: input }),
+    onSuccess: (result, input) => {
+      if (!result.ok) {
+        setError("We couldn't save your inquiry. Please try again, or message us on WhatsApp.");
+        return;
+      }
+      setSent({
+        name: input.name,
+        whatsapp: whatsappLink(`Hi Frevonza Labs, I'm ${input.name}. I just sent a project inquiry for ${input.service}.`),
+      });
+    },
+    onError: () => setError("We couldn't save your inquiry. Please try again, or message us on WhatsApp."),
+  });
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (mutation.isPending) return;
     const data = new FormData(e.currentTarget);
-    const name = String(data.get("name") ?? "").trim().slice(0, 100);
-    const contact = String(data.get("contact") ?? "").trim().slice(0, 150);
-    const details = String(data.get("details") ?? "").trim().slice(0, 1500);
-    if (!name || !contact || !service || !budget || !details) {
+    const parsed = leadInputSchema.safeParse({
+      name: String(data.get("name") ?? ""),
+      contact_info: String(data.get("contact") ?? ""),
+      service,
+      budget,
+      details: String(data.get("details") ?? ""),
+      trap: String(data.get("company") ?? ""),
+    });
+    if (!parsed.success) {
       setError("Please fill in every field so we can prepare an accurate quote.");
       return;
     }
     setError("");
-    const message = [
-      "New project inquiry — Frevonza Labs",
-      `Name: ${name}`,
-      `Email / WhatsApp: ${contact}`,
-      `Service: ${service}`,
-      `Budget: ${budget}`,
-      `Project details: ${details}`,
-    ].join("\n");
-    const links = {
-      name,
-      whatsapp: whatsappLink(message),
-      email: mailLink(`Project inquiry from ${name}`, message),
-    };
-    setSent(links);
-    window.open(links.whatsapp, "_blank", "noopener,noreferrer");
+    mutation.mutate(parsed.data);
   };
 
   return (
@@ -105,25 +117,26 @@ export function Contact({ level = 2 }: { level?: 1 | 2 }) {
           {sent ? (
             <div role="status" className="flex h-full flex-col items-start justify-center py-6">
               <CheckCircle2 className="size-12 text-success" />
-              <h3 className="mt-5 text-2xl font-semibold">Thanks, {sent.name}. Your inquiry is ready.</h3>
+              <h3 className="mt-5 text-2xl font-semibold">Inquiry Received</h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                WhatsApp has opened with your project details filled in. Press send there to deliver it to
-                our team. If it didn't open, use one of the buttons below.
+                Thank you, {sent.name}. Your project details have been saved and our team will get back to
+                you using the contact you shared.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <a href={sent.whatsapp} target="_blank" rel="noopener noreferrer" className={ctaStyles.primary}>
-                  <MessageCircle className="size-4" /> Open WhatsApp
-                </a>
-                <a href={sent.email} className={ctaStyles.ghost}>
-                  <Mail className="size-4" /> Send by email instead
+                <a href={sent.whatsapp} target="_blank" rel="noopener noreferrer" className={ctaStyles.ghost}>
+                  <MessageCircle className="size-4" /> Also message us on WhatsApp
                 </a>
               </div>
               <button
                 type="button"
-                onClick={() => setSent(null)}
+                onClick={() => {
+                  setSent(null);
+                  setService("");
+                  setBudget("");
+                }}
                 className="mt-6 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
-                Edit my inquiry
+                Send another inquiry
               </button>
             </div>
           ) : (
@@ -187,12 +200,17 @@ export function Contact({ level = 2 }: { level?: 1 | 2 }) {
                   {error}
                 </p>
               ) : null}
-              <button type="submit" className={cn(ctaStyles.primary, "w-full py-3.5")}>
-                <Send className="size-4" /> Send Project Inquiry
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="inq-company">Company website</label>
+                <input id="inq-company" name="company" tabIndex={-1} autoComplete="off" />
+              </div>
+              <button
+                type="submit"
+                disabled={mutation.isPending}
+                className={cn(ctaStyles.primary, "w-full py-3.5 disabled:opacity-60")}
+              >
+                <Send className="size-4" /> {mutation.isPending ? "Sending…" : "Send Project Inquiry"}
               </button>
-              <p className="text-xs text-muted-foreground">
-                Your inquiry is sent through WhatsApp from your own number. This site doesn't store it yet.
-              </p>
             </form>
           )}
         </div>

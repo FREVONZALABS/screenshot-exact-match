@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -128,6 +129,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isAdmin = useLocation({ select: (l) => l.pathname.startsWith("/admin") });
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -135,9 +137,13 @@ function RootComponent() {
       <CurrencyProvider>
         <Navbar />
         <Outlet />
-        <Footer />
-        <FloatingWhatsApp />
-        <SocialProofToast />
+        {isAdmin ? null : (
+          <>
+            <Footer />
+            <FloatingWhatsApp />
+            <SocialProofToast />
+          </>
+        )}
       </CurrencyProvider>
     </QueryClientProvider>
   );
